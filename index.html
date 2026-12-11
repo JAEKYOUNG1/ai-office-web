@@ -62,8 +62,13 @@
 <div class="login" id="login">
   <div class="box">
     <h2>회의실 문을 열려면 로그인</h2>
-    <p>허용된 구글 계정만 들어올 수 있습니다.</p>
+    <p id="logdesc">허용된 계정만 들어올 수 있습니다.</p>
     <div id="gbtn"></div>
+    <div id="pform" style="display:none">
+      <input id="pass" type="password" placeholder="통행 암호" autocomplete="current-password"
+             style="width:100%; padding:12px; border-radius:10px; border:1px solid #333; background:#111; color:#eee; margin-bottom:10px">
+      <button id="pgo" style="width:100%; padding:12px; border-radius:10px; border:0; background:#3d7eff; color:#fff; font-weight:700">들어가기</button>
+    </div>
     <p class="err" id="logerr"></p>
   </div>
 </div>
@@ -130,6 +135,34 @@ function api(path, opts = {}){
 }
 
 /* ---------- 로그인 ---------- */
+async function bootLogin(){
+  let cfg = { google:false, pass:false };
+  try{
+    const r = await fetch(CFG.RELAY_URL.replace(/\/$/, "") + "/api/config");
+    if(r.ok) cfg = await r.json();
+  }catch(e){}
+  if(cfg.google && CFG.GOOGLE_CLIENT_ID){ initGoogle(); return; }
+  $("gbtn").style.display = "none";
+  $("logdesc").textContent = "통행 암호를 넣으면 들어갑니다.";
+  $("pform").style.display = "block";
+  $("pgo").onclick = async () => {
+    showError("");
+    try{
+      const r = await fetch(CFG.RELAY_URL.replace(/\/$/, "") + "/api/auth/pass", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ passphrase: $("pass").value })
+      });
+      const j = await r.json().catch(() => ({}));
+      if(!r.ok) throw new Error(j.detail || "암호가 맞지 않습니다");
+      sessionStorage.setItem("office_token", j.token);
+      sessionStorage.setItem("office_email", j.email);
+      enter();
+    }catch(e){ showError(e.message); }
+  };
+  $("pass").addEventListener("keydown", e => { if(e.key === "Enter") $("pgo").click(); });
+}
+window.addEventListener("load", bootLogin);
+
 function initGoogle(){
   if(!(window.google && google.accounts && CFG.GOOGLE_CLIENT_ID)){
     setTimeout(initGoogle, 400); return;
