@@ -237,7 +237,7 @@ async function sendMessage(){
   $("#feed").scrollTop = $("#feed").scrollHeight;
   try{
     await api("/api/muse-chat/send-signal", { method:"POST", body: JSON.stringify({ message: text, source: "web-agent-room" }) });
-    $("#hint").textContent = "뮤즈가 60초 안에 가져갑니다";
+    $("#hint").textContent = "뮤즈가 5분 안에 가져갑니다(예약 확인)";
   }catch(e){
     $("#hint").textContent = "보내지 못했습니다: " + e.message;
   }
